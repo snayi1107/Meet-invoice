@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Meet Auto — Invoice</title>
+<style>
+/* ── OFFLINE FONTS: system stack with great fallbacks ── */
+@font-face {
+  font-family: 'Display';
+  src: local('Baloo 2'), local('Baloo2'), local('Georgia'), local('Arial Black');
+  font-weight: 700 800;
+}
+
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --or:#E8621A;--ord:#B54A10;--orl:#FFF0E8;
+  --ink:#1A1A2E;--ink2:#3D3D5C;--mu:#7B7B9A;
+  --li:#E2E2EE;--bg:#F5F4F0;--ca:#fff;
+  --gn:#1D7A4F;--rd:#C0392B;
+  --sh:0 2px 14px rgba(26,26,46,.09);
+  --ra:10px;
+}
+body{font-family:'Segoe UI','Helvetica Neue',Arial,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+
+/* NAV */
+.nav{background:var(--ink);height:52px;display:flex;align-items:center;padding:0 16px;position:sticky;top:0;z-index:200;gap:10px}
+.nav-brand{font-family:"Arial Black",Arial,sans-serif;font-size:19px;font-weight:900;display:flex;align-items:center;letter-spacing:.5px}
+.nav-brand .r{color:#E8001A}
+.nav-brand .b{color:#1A6AFF}
+.nav-badge{background:var(--or);color:#fff;padding:2px 9px;border-radius:4px;font-size:11px;font-weight:700;letter-spacing:.5px;margin-left:9px}
+
+/* TABS */
+.tabs{display:flex;background:var(--ink);border-top:1px solid rgba(255,255,255,.07)}
+.tab{flex:1;padding:11px 4px;border:none;background:transparent;color:rgba(255,255,255,.45);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;border-bottom:2.5px solid transparent;transition:.2s}
+.tab.on{color:#fff;border-bottom-color:var(--or);background:rgba(232,98,26,.08)}
+.tab:hover:not(.on){color:rgba(255,255,255,.8)}
+
+/* PAGES */
+.pg{display:none;padding:16px 13px;max-width:760px;margin:0 auto}
+.pg.on{display:block}
+
+/* CARD */
+.card{background:var(--ca);border-radius:var(--ra);box-shadow:var(--sh);padding:16px;margin-bottom:13px}
+.ct{font-size:11px;font-weight:700;color:var(--or);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.ct::before{content:'';width:3px;height:13px;background:var(--or);border-radius:2px;flex-shrink:0}
+
+/* EDIT BANNER */
+.edit-banner{background:var(--orl);border:1.5px solid var(--or);border-radius:8px;padding:10px 14px;margin-bottom:13px;display:none;align-items:center;gap:10px;font-size:13px;color:var(--ord);font-weight:600}
+.edit-banner.on{display:flex}
+.edit-banner button{margin-left:auto;background:var(--or);color:#fff;border:none;border-radius:6px;padding:6px 14px;font-family:inherit;font-weight:700;font-size:12px;cursor:pointer}
+
+/* FORM */
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.fg1{display:grid;grid-template-columns:1fr;gap:10px}
+.f{display:flex;flex-direction:column;gap:4px}
+.f.s2{grid-column:span 2}
+label{font-size:11px;font-weight:600;color:var(--mu);text-transform:uppercase;letter-spacing:.5px}
+input[type=text],input[type=date],input[type=number],select,textarea{
+  border:1.5px solid var(--li);border-radius:7px;padding:10px 12px;
+  font-size:15px;color:var(--ink);background:#fff;width:100%;outline:none;
+  transition:border-color .2s,box-shadow .2s;-webkit-appearance:none;appearance:none;
+  font-family:inherit;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--or);box-shadow:0 0 0 3px rgba(232,98,26,.12)}
+input[readonly]{background:#F3F2EE;color:var(--ink2);cursor:default}
+textarea{resize:vertical;min-height:50px}
+
+/* ITEMS TABLE */
+.ih{display:grid;grid-template-columns:26px 1fr 68px 78px 72px 30px;gap:5px;padding:5px 6px;background:#F3F2EE;border-radius:6px 6px 0 0;font-size:10px;font-weight:600;color:var(--mu);text-transform:uppercase;letter-spacing:.3px}
+.ir{display:grid;grid-template-columns:26px 1fr 68px 78px 72px 30px;gap:5px;padding:4px 6px;border-bottom:1px solid var(--li);align-items:center}
+.ir:last-child{border-bottom:none}
+.inum{font-size:11px;color:var(--mu);text-align:center}
+.ir input[type=text]{font-size:13px;padding:7px 8px}
+.ir input[type=number]{font-size:13px;padding:7px 8px;text-align:right}
+.iamt{font-size:13px;color:var(--ink2);text-align:right;font-weight:600}
+.xbtn{background:none;border:none;cursor:pointer;color:#ddd;font-size:20px;line-height:1;padding:0;width:26px;text-align:center;transition:.15s}
+.xbtn:hover{color:var(--rd)}
+.addbtn{margin-top:10px;background:none;border:1.5px dashed var(--li);border-radius:7px;padding:9px;width:100%;color:var(--mu);font-size:13px;cursor:pointer;font-family:inherit;font-weight:700;transition:.2s}
+.addbtn:hover,.addbtn:active{border-color:var(--or);color:var(--or)}
+
+/* TOTAL */
+.tot-row{display:flex;justify-content:flex-end;margin-top:12px;align-items:flex-end;flex-direction:column;gap:2px}
+.tot-num{font-size:26px;font-weight:800;color:var(--or);letter-spacing:-1px}
+.tot-lbl{font-size:12px;color:var(--mu);font-weight:600}
+.tot-words{font-size:11px;color:var(--ink2);font-style:italic;max-width:340px;text-align:right;line-height:1.4}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:11px 18px;border-radius:8px;border:none;cursor:pointer;font-family:inherit;font-size:14px;font-weight:700;transition:.15s;-webkit-appearance:none;touch-action:manipulation}
+.btn-or{background:var(--or);color:#fff}
+.btn-or:active{background:var(--ord)}
+.btn-gn{background:var(--gn);color:#fff}
+.btn-gn:active{background:#155a39}
+.btn-dk{background:var(--ink);color:#fff}
+.btn-ol{background:#fff;color:var(--ink);border:1.5px solid var(--li)}
+.btn-ol:active{background:#F3F2EE}
+.btn-sm{padding:8px 12px;font-size:12px}
+.abar{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;padding-bottom:24px}
+
+/* HISTORY */
+.hlist{display:flex;flex-direction:column;gap:8px}
+.hitem{background:#fff;border:1.5px solid var(--li);border-radius:9px;padding:12px 14px;transition:.15s}
+.hitem:hover{border-color:var(--or);box-shadow:0 2px 8px rgba(232,98,26,.1)}
+.hitem-top{display:flex;align-items:center;gap:10px}
+.hnum{font-size:14px;font-weight:800;color:var(--or);min-width:66px}
+.hinfo{flex:1;min-width:0}
+.hveh{font-size:13px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdate{font-size:11px;color:var(--mu);margin-top:2px}
+.hamt{font-size:16px;font-weight:800;color:var(--ink);white-space:nowrap}
+.hbtns{display:flex;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--li)}
+.ehi{text-align:center;padding:40px 16px;color:var(--mu)}
+.ehi .big{font-size:40px;margin-bottom:8px;opacity:.25}
+
+/* SETTINGS NOTES */
+.nitem{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--li);font-size:13px;color:var(--ink2)}
+.nitem:last-child{border-bottom:none}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--ink);color:#fff;padding:11px 20px;border-radius:8px;font-size:13px;font-weight:600;opacity:0;transition:.3s;z-index:9999;pointer-events:none;white-space:nowrap;max-width:90vw}
+.toast.on{transform:translateX(-50%) translateY(0);opacity:1}
+
+/* SHARE MODAL */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:8000;display:none;align-items:flex-end;justify-content:center}
+.modal-bg.on{display:flex}
+.modal{background:#fff;border-radius:16px 16px 0 0;padding:20px 16px 32px;width:100%;max-width:480px;animation:slideUp .25s ease}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-title{font-weight:700;font-size:15px;color:var(--ink);margin-bottom:4px}
+.modal-sub{font-size:12px;color:var(--mu);margin-bottom:18px}
+.share-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+.share-btn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;border-radius:10px;border:1.5px solid var(--li);background:#fff;cursor:pointer;transition:.15s;font-size:11px;font-weight:600;color:var(--ink2)}
+.share-btn:active{transform:scale(.95);background:#F5F4F0}
+.share-btn .icon{font-size:24px}
+.share-wa{border-color:#25D366;color:#128C7E}
+.share-wa:active{background:#F0FFF4}
+.share-msg{border-color:#007AFF;color:#007AFF}
+.share-copy{border-color:var(--or);color:var(--ord)}
+.share-pdf{border-color:var(--ink);color:var(--ink)}
+.modal-close{width:100%;padding:12px;border:none;background:#F5F4F0;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;color:var(--ink2)}
+.share-text-box{background:#F5F4F0;border-radius:8px;padding:12px;font-size:12px;color:var(--ink2);line-height:1.6;margin-bottom:14px;max-height:120px;overflow-y:auto;white-space:pre-wrap;border:1px solid var(--li)}
+
+/* ════ INVOICE PRINT ════ */
+#inv-wrap{display:none}
+@media print{
+  body>*:not(#inv-wrap){display:none!important}
+  #inv-wrap{display:block!important;position:fixed;inset:0;background:#fff;overflow:auto;z-index:99999}
+  @page{margin:6mm;size:A4}
+}
+.INV{font-family:'Segoe UI','Helvetica Neue',Arial,sans-serif;max-width:700px;margin:0 auto;background:#fff;color:#111;font-size:12px}
+
+/* Invoice Header with logo */
+.INV-hdr{background:#1A1A2E;padding:14px 20px;display:flex;align-items:center;gap:14px}
+.INV-hdr-brand{font-family:"Arial Black",Arial,sans-serif;font-size:22px;font-weight:900;letter-spacing:.5px;flex-shrink:0}
+.INV-hdr-brand .r{color:#E8001A}
+.INV-hdr-brand .b{color:#1A6AFF}
+.INV-hdr-divider{width:1.5px;height:44px;background:rgba(255,255,255,.2);flex-shrink:0}
+.INV-hdr-text{}
+.INV-ssub{font-size:9.5px;color:rgba(255,255,255,.6);margin-top:2px}
+.INV-scon{font-size:9px;color:rgba(255,255,255,.55);margin-top:2px}
+.INV-badge{margin-left:auto;background:#E8621A;color:#fff;padding:5px 14px;border-radius:20px;font-size:12px;font-weight:700;letter-spacing:1px;flex-shrink:0}
+
+.INV-addr{background:#F3F2EE;border-bottom:2px solid #E8621A;padding:6px 20px;font-size:9.5px;color:#555;line-height:1.5}
+.INV-meta{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #E2E2EE}
+.INV-veh{display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:2px solid #1A1A2E;background:#FAFAF8}
+.INV-box{padding:9px 20px;border-right:1px solid #E2E2EE}
+.INV-box:last-child{border-right:none}
+.INV-lbl{font-size:8.5px;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:.8px;margin-bottom:2px}
+.INV-val{font-size:13px;font-weight:700;color:#111}
+.INV-tbl{width:100%;border-collapse:collapse}
+.INV-tbl th{background:#1A1A2E;color:#fff;padding:7px 10px;font-size:9.5px;text-align:left;font-weight:700;letter-spacing:.3px}
+.INV-tbl th:nth-child(n+3){text-align:right}
+.INV-tbl td{padding:5px 10px;border-bottom:1px solid #F0F0EE;font-size:11.5px;color:#222}
+.INV-tbl tr:nth-child(even) td{background:#FAFAF8}
+.INV-tbl td:first-child{color:#aaa;font-size:10px;width:26px}
+.INV-tbl td:nth-child(n+3){text-align:right}
+.INV-tbl td:last-child{font-weight:700}
+.INV-totband{background:#1A1A2E;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:10px 20px}
+.INV-totlbl{font-size:10px;font-weight:600;opacity:.7;letter-spacing:.5px}
+.INV-totnum{font-size:22px;font-weight:800;color:#E8621A;letter-spacing:-1px}
+.INV-words{background:#FFF7F2;border:1px dashed #F0B08A;border-top:none;padding:7px 20px;font-size:10.5px;color:#B54A10;font-style:italic}
+.INV-bot{display:grid;grid-template-columns:1fr 1fr;padding:13px 20px;gap:16px;border-top:1px solid #E2E2EE}
+.INV-notes ol{padding-left:14px;color:#555;font-size:9.5px;line-height:1.9}
+.INV-sign{text-align:right}
+.INV-signlbl{font-size:9.5px;color:#999;margin-bottom:22px}
+.INV-signline{border-top:1px solid #999;display:inline-block;width:110px;margin-bottom:3px}
+.INV-signname{font-size:9.5px;font-weight:700;color:#333}
+.INV-footer{background:#F3F2EE;text-align:center;padding:6px 20px;font-size:9.5px;color:#888;border-top:2px solid #1A1A2E}
+
+@media(max-width:560px){
+  .fg,.fg3{grid-template-columns:1fr 1fr}
+  .f.s2{grid-column:span 2}
+  .ih,.ir{grid-template-columns:22px 1fr 54px 62px 56px 24px}
+}
+@media(max-width:380px){
+  .fg{grid-template-columns:1fr}
+  .f.s2{grid-column:span 1}
+}
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <div class="nav-brand"><span class="r">MEET</span>&nbsp;<span class="b">AUTO</span></div>
+  <div class="nav-badge">INVOICE</div>
+</div>
+
+<div class="tabs">
+  <button class="tab on" id="t0" onclick="goTab(0)">📋 Naya Invoice</button>
+  <button class="tab" id="t1" onclick="goTab(1)">🕐 History</button>
+  <button class="tab" id="t2" onclick="goTab(2)">⚙️ Settings</button>
+</div>
+
+<!-- ═══ FORM PAGE ═══ -->
+<div class="pg on" id="pg0">
+  <div class="edit-banner" id="edit-banner">
+    ✏️ <span id="edit-txt">Invoice edit mode</span>
+    <button onclick="cancelEdit()">✕ Cancel</button>
+  </div>
+
+  <div class="card">
+    <div class="ct">Shop Details</div>
+    <div class="fg">
+      <div class="f"><label>Shop Name</label><input type="text" id="shopName" readonly></div>
+      <div class="f"><label>Contact</label><input type="text" id="shopContact" readonly></div>
+      <div class="f s2"><label>Address</label><input type="text" id="shopAddr" readonly></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ct">Invoice Details</div>
+    <div class="fg3">
+      <div class="f"><label>Bill No.</label><input type="text" id="billNo" readonly></div>
+      <div class="f"><label>Date</label><input type="date" id="billDate"></div>
+      <div class="f"><label>Customer Phone</label><input type="text" id="custPhone" placeholder="9879872073" inputmode="numeric"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ct">Vehicle Details</div>
+    <div class="fg3">
+      <div class="f"><label>Vehicle Name/Model</label><input type="text" id="vehName" placeholder="Splendor, Activa..."></div>
+      <div class="f"><label>Vehicle Number</label><input type="text" id="vehNum" placeholder="GJ01AB1234" style="text-transform:uppercase"></div>
+      <div class="f"><label>KM Reading</label><input type="text" id="vehKm" placeholder="45230" inputmode="numeric"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ct">Parts &amp; Services</div>
+    <div class="ih">
+      <span>#</span><span>Description</span>
+      <span style="text-align:right">Qty</span>
+      <span style="text-align:right">Rate ₹</span>
+      <span style="text-align:right">Amt ₹</span>
+      <span></span>
+    </div>
+    <div id="ibody"></div>
+    <button class="addbtn" onclick="addRow()">+ Add Part / Service</button>
+    <div class="tot-row">
+      <div class="tot-lbl">GRAND TOTAL</div>
+      <div class="tot-num">₹<span id="gtotal">0</span></div>
+      <div class="tot-words" id="twords">Zero Rupees Only</div>
+    </div>
+  </div>
+
+  <div class="abar">
+    <button class="btn btn-or" onclick="doPreviewPrint()">🖨 Print Invoice</button>
+    <button class="btn btn-gn" id="save-btn" onclick="saveInvoice()">💾 Save Invoice</button>
+    <button class="btn btn-dk" onclick="shareCurrentForm()">📤 Share</button>
+    <button class="btn btn-ol" onclick="clearForm()">🗑 New / Clear</button>
+  </div>
+</div>
+
+<!-- ═══ HISTORY PAGE ═══ -->
+<div class="pg" id="pg1">
+  <div class="card">
+    <div class="ct">All Invoices &nbsp;<span id="inv-count" style="background:var(--orl);color:var(--ord);padding:1px 8px;border-radius:10px;font-size:11px">0</span></div>
+    <input type="text" id="search-inp" placeholder="🔍 Bill no, vehicle, phone se dhundho..." oninput="renderHistory()" style="margin-bottom:12px;font-size:13px;padding:9px 12px;width:100%">
+    <div id="hlist" class="hlist"></div>
+  </div>
+</div>
+
+<!-- ═══ SETTINGS PAGE ═══ -->
+<div class="pg" id="pg2">
+  <div class="card">
+    <div class="ct">Shop Settings</div>
+    <div class="fg1">
+      <div class="f"><label>Shop Name</label><input type="text" id="s-name"></div>
+      <div class="f"><label>Tagline</label><input type="text" id="s-tag"></div>
+      <div class="f"><label>Full Address</label><textarea id="s-addr" rows="2"></textarea></div>
+      <div class="f"><label>Contact Numbers</label><input type="text" id="s-con"></div>
+      <div class="f"><label>Owner Name</label><input type="text" id="s-own"></div>
+    </div>
+    <div class="fg" style="margin-top:10px">
+      <div class="f"><label>Bill Prefix</label><input type="text" id="s-pfx"></div>
+      <div class="f"><label>Next Bill Number</label><input type="number" id="s-next" min="1"></div>
+    </div>
+    <div style="margin-top:14px"><button class="btn btn-or" onclick="saveSettings()">💾 Save Settings</button></div>
+  </div>
+  <div class="card">
+    <div class="ct">Invoice Notes / Terms</div>
+    <div id="nlist"></div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <input type="text" id="new-note" placeholder="New note likho..." style="flex:1;font-size:13px;padding:9px 12px">
+      <button class="btn btn-ol" onclick="addNote()">+ Add</button>
+    </div>
+  </div>
+</div>
+
+<div id="inv-wrap"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// const LOGO_SRC = "data:image/png;base64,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";
+
+let S={
+  shopName:'MEET AUTO',tagline:'All Type Of Two Wheeler Repairing Services',
+  address:'Shop No.4, Upavan Avenue, Near Vaishnodevi Circle, Near Ganesh Planum, Opp. Magnet Life Style, Ahmedabad, Khodiyar, Gujarat 382421',
+  contact:'8866109073 / 9537551025',owner:'Bharatbhai',
+  prefix:'MEET-',nextBill:2,
+  notes:['Goods Once Sold Will Not Be Taken Back','Subject to Ahmedabad Jurisdiction Only']
+};
+let INV=[],ROWS=[],editIdx=-1;
+
+(function boot(){
+  const ss=localStorage.getItem('ma_s'),si=localStorage.getItem('ma_i');
+  if(ss) try{S={...S,...JSON.parse(ss)}}catch(e){}
+  if(si) try{INV=JSON.parse(si)}catch(e){}
+  applyS(); setBillNo(); setToday();
+  addRow();addRow();addRow();
+  renderNotes();
+  document.getElementById('inv-count').textContent=INV.length;
+})();
+
+function sv(){localStorage.setItem('ma_s',JSON.stringify(S));localStorage.setItem('ma_i',JSON.stringify(INV));}
+
+function goTab(n){
+  document.querySelectorAll('.pg').forEach((p,i)=>p.classList.toggle('on',i===n));
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('on',i===n));
+  if(n===1)renderHistory();
+}
+function setBillNo(){document.getElementById('billNo').value=S.prefix+String(S.nextBill).padStart(3,'0');}
+function setToday(){const d=new Date();document.getElementById('billDate').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function applyS(){
+  document.getElementById('shopName').value=S.shopName;
+  document.getElementById('shopContact').value=S.contact;
+  document.getElementById('shopAddr').value=S.address;
+  document.getElementById('s-name').value=S.shopName;
+  document.getElementById('s-tag').value=S.tagline;
+  document.getElementById('s-addr').value=S.address;
+  document.getElementById('s-con').value=S.contact;
+  document.getElementById('s-own').value=S.owner;
+  document.getElementById('s-pfx').value=S.prefix;
+  document.getElementById('s-next').value=S.nextBill;
+}
+
+function addRow(d='',q=1,r=''){ROWS.push({id:Date.now()+Math.random(),d,q,r});renderRows();}
+function delRow(id){if(ROWS.length<=1)return;ROWS=ROWS.filter(x=>x.id!==id);renderRows();}
+function upd(id,f,v){const r=ROWS.find(x=>x.id===id);if(r){r[f]=v;calcTotal();}}
+function renderRows(){
+  const b=document.getElementById('ibody');b.innerHTML='';
+  ROWS.forEach((row,i)=>{
+    const a=(parseFloat(row.q)||0)*(parseFloat(row.r)||0);
+    const d=document.createElement('div');d.className='ir';
+    d.innerHTML=`<span class="inum">${i+1}</span>
+      <input type="text" value="${eh(row.d)}" placeholder="Part / Service" oninput="upd(${row.id},'d',this.value)">
+      <input type="number" min="1" value="${row.q}" style="text-align:right" oninput="upd(${row.id},'q',this.value)" inputmode="numeric">
+      <input type="number" min="0" value="${row.r}" placeholder="0" style="text-align:right" oninput="upd(${row.id},'r',this.value)" inputmode="decimal">
+      <span class="iamt">${a?'₹'+a.toLocaleString('en-IN'):'—'}</span>
+      <button class="xbtn" onclick="delRow(${row.id})">×</button>`;
+    b.appendChild(d);
+  });
+  calcTotal();
+}
+function calcTotal(){
+  const t=ROWS.reduce((s,r)=>s+(parseFloat(r.q)||0)*(parseFloat(r.r)||0),0);
+  document.getElementById('gtotal').textContent=t.toLocaleString('en-IN');
+  document.getElementById('twords').textContent=n2w(t)+' Only';
+  document.querySelectorAll('.ir').forEach((row,i)=>{
+    const item=ROWS[i];if(!item)return;
+    const a=(parseFloat(item.q)||0)*(parseFloat(item.r)||0);
+    const el=row.querySelector('.iamt');if(el)el.textContent=a?'₹'+a.toLocaleString('en-IN'):'—';
+  });
+}
+
+function saveInvoice(){
+  const data=collectData();
+  if(!data.vehName&&!data.custPhone){toast('⚠ Vehicle ya Customer details bharo');return;}
+  if(editIdx>=0){
+    INV[editIdx]=data;toast('✅ Invoice update ho gaya! ('+data.billNo+')');cancelEdit();
+  } else {
+    const ex=INV.findIndex(x=>x.billNo===data.billNo);
+    if(ex>=0)INV[ex]=data; else INV.unshift(data);
+    S.nextBill+=1;setBillNo();
+    toast('✅ Invoice save ho gaya! ('+data.billNo+')');
+  }
+  document.getElementById('inv-count').textContent=INV.length;
+  sv();
+}
+function collectData(){
+  const dv=document.getElementById('billDate').value,df=dv?dv.split('-').reverse().join('/'):dv;
+  return{
+    billNo:document.getElementById('billNo').value,date:df,dateRaw:dv,
+    custPhone:document.getElementById('custPhone').value,
+    vehName:document.getElementById('vehName').value,
+    vehNum:document.getElementById('vehNum').value.toUpperCase(),
+    vehKm:document.getElementById('vehKm').value,
+    items:ROWS.filter(r=>r.d||r.r).map(r=>({...r})),
+    total:ROWS.reduce((s,r)=>s+(parseFloat(r.q)||0)*(parseFloat(r.r)||0),0),
+  };
+}
+
+function renderHistory(){
+  const q=(document.getElementById('search-inp').value||'').toLowerCase();
+  const list=document.getElementById('hlist');
+  const fil=INV.filter(inv=>!q||(inv.billNo||'').toLowerCase().includes(q)||(inv.vehName||'').toLowerCase().includes(q)||(inv.vehNum||'').toLowerCase().includes(q)||(inv.custPhone||'').includes(q));
+  document.getElementById('inv-count').textContent=INV.length;
+  if(!fil.length){list.innerHTML=`<div class="ehi"><div class="big">🧾</div><p>${q?'Koi result nahi mila':'Koi saved invoice nahi'}</p></div>`;return;}
+  list.innerHTML=fil.map(inv=>{
+    const ri=INV.indexOf(inv);
+    return`<div class="hitem">
+      <div class="hitem-top">
+        <div class="hnum">${eh(inv.billNo)}</div>
+        <div class="hinfo"><div class="hveh">${eh(inv.vehName||'Unknown')} · ${eh(inv.vehNum||'—')}</div><div class="hdate">${eh(inv.date)} | 📞 ${eh(inv.custPhone||'—')}</div></div>
+        <div class="hamt">₹${(inv.total||0).toLocaleString('en-IN')}</div>
+      </div>
+      <div class="hbtns">
+        <button class="btn btn-or btn-sm" onclick="editInv(${ri})">✏️ Edit</button>
+        <button class="btn btn-dk btn-sm" onclick="printInv(${ri})">🖨 Print</button>
+        <button class="btn btn-gn btn-sm" onclick="shareInv(${ri})">📤 Share</button>
+        <button class="btn btn-ol btn-sm" style="margin-left:auto;color:var(--rd);border-color:#FECACA" onclick="delInv(event,${ri})">🗑 Delete</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function editInv(idx){
+  const inv=INV[idx];editIdx=idx;
+  document.getElementById('billNo').value=inv.billNo;
+  document.getElementById('billDate').value=inv.dateRaw||'';
+  document.getElementById('custPhone').value=inv.custPhone||'';
+  document.getElementById('vehName').value=inv.vehName||'';
+  document.getElementById('vehNum').value=inv.vehNum||'';
+  document.getElementById('vehKm').value=inv.vehKm||'';
+  ROWS=(inv.items||[]).map(i=>({...i,id:Date.now()+Math.random()}));
+  if(!ROWS.length){addRow();addRow();}
+  renderRows();
+  document.getElementById('edit-banner').classList.add('on');
+  document.getElementById('edit-txt').textContent='Editing: '+inv.billNo+' — '+(inv.vehName||'');
+  document.getElementById('save-btn').textContent='💾 Update Invoice';
+  goTab(0);window.scrollTo({top:0,behavior:'smooth'});
+  toast('✏️ Edit mode — changes karo aur Update karo');
+}
+function cancelEdit(){
+  editIdx=-1;
+  document.getElementById('edit-banner').classList.remove('on');
+  document.getElementById('save-btn').textContent='💾 Save Invoice';
+  setBillNo();
+}
+function printInv(idx){buildAndPrint(INV[idx]);}
+function delInv(e,idx){
+  e.stopPropagation();
+  if(!confirm('Invoice delete karein?\n'+INV[idx].billNo))return;
+  INV.splice(idx,1);sv();renderHistory();toast('Invoice delete ho gaya');
+}
+
+function doPreviewPrint(){buildAndPrint(collectData());}
+function buildAndPrint(data){
+  const wrap=document.getElementById('inv-wrap');
+  wrap.innerHTML=buildInvHTML(data);
+  wrap.style.display='block';
+  // wait for render then print
+  requestAnimationFrame(()=>{
+    requestAnimationFrame(()=>{
+      window.print();
+    });
+  });
+}
+// Hide invoice ONLY after print dialog is closed
+window.addEventListener('afterprint',()=>{
+  document.getElementById('inv-wrap').style.display='none';
+});
+function buildInvHTML(d){
+  const rows=(d.items||[]).map((it,i)=>{
+    const q=parseFloat(it.q||it.qty)||1,r=parseFloat(it.r||it.rate)||0,a=q*r;
+    return`<tr><td>${i+1}</td><td>${eh(it.d||it.desc||'')}</td><td>${q}</td><td>₹${r.toLocaleString('en-IN')}</td><td>₹${a.toLocaleString('en-IN')}</td></tr>`;
+  }).join('');
+  const notes=S.notes.map(n=>`<li>${n}</li>`).join('');
+  return`<div class="INV">
+    <div class="INV-hdr">
+      <div class="INV-hdr-brand"><span class="r">MEET</span>&nbsp;<span class="b">AUTO</span></div>
+      <div class="INV-hdr-divider"></div>
+      <div class="INV-hdr-text">
+        <div class="INV-ssub">${eh(S.tagline)}</div>
+        <div class="INV-scon">${eh(S.owner)} | ${eh(S.contact)}</div>
+      </div>
+      <div class="INV-badge">INVOICE</div>
+    </div>
+    <div class="INV-addr">${eh(S.address)}</div>
+    <div class="INV-meta">
+      <div class="INV-box"><div class="INV-lbl">Bill No.</div><div class="INV-val">${eh(d.billNo)}</div></div>
+      <div class="INV-box"><div class="INV-lbl">Date</div><div class="INV-val">${eh(d.date)}</div></div>
+    </div>
+    <div class="INV-veh">
+      <div class="INV-box"><div class="INV-lbl">Customer No.</div><div class="INV-val">${eh(d.custPhone||'—')}</div></div>
+      <div class="INV-box"><div class="INV-lbl">Vehicle</div><div class="INV-val">${eh(d.vehName||'—')} / ${eh(d.vehNum||'—')}</div></div>
+      <div class="INV-box"><div class="INV-lbl">KM Reading</div><div class="INV-val">${eh(d.vehKm||'—')}</div></div>
+    </div>
+    <table class="INV-tbl">
+      <thead><tr><th>#</th><th>Description</th><th style="text-align:right">Qty</th><th style="text-align:right">Rate</th><th style="text-align:right">Amount</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="INV-totband">
+      <span class="INV-totlbl">GRAND TOTAL</span>
+      <span class="INV-totnum">₹${(d.total||0).toLocaleString('en-IN')}</span>
+    </div>
+    <div class="INV-words"><strong>Amount in words:</strong> ${n2w(d.total||0)} Only</div>
+    <div class="INV-bot">
+      <div><div style="font-size:9px;font-weight:700;color:#333;margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px">Terms &amp; Conditions</div><ol class="INV-notes">${notes}</ol></div>
+      <div class="INV-sign">
+        <div class="INV-signlbl">For ${eh(S.shopName)}</div>
+        <div><span class="INV-signline"></span></div>
+        <div class="INV-signname">${eh(S.owner)}</div>
+        <div style="font-size:8.5px;color:#bbb">Authorised Signatory</div>
+      </div>
+    </div>
+    <div class="INV-footer">Thank You for choosing ${eh(S.shopName)} 🙏 &nbsp;|&nbsp; ${eh(S.contact)}</div>
+  </div>`;
+}
+
+function saveSettings(){
+  S.shopName=document.getElementById('s-name').value;
+  S.tagline=document.getElementById('s-tag').value;
+  S.address=document.getElementById('s-addr').value;
+  S.contact=document.getElementById('s-con').value;
+  S.owner=document.getElementById('s-own').value;
+  S.prefix=document.getElementById('s-pfx').value;
+  S.nextBill=parseInt(document.getElementById('s-next').value)||1;
+  sv();applyS();setBillNo();toast('✅ Settings save ho gayi!');
+}
+function renderNotes(){
+  document.getElementById('nlist').innerHTML=S.notes.map((n,i)=>`
+    <div class="nitem"><span style="flex:1">${i+1}. ${eh(n)}</span>
+    <button class="xbtn" onclick="delNote(${i})">×</button></div>`).join('');
+}
+function addNote(){const el=document.getElementById('new-note'),v=el.value.trim();if(!v)return;S.notes.push(v);el.value='';sv();renderNotes();}
+function delNote(i){S.notes.splice(i,1);sv();renderNotes();}
+function clearForm(){
+  if(editIdx>=0){if(!confirm('Edit mode se bahar jao?'))return;cancelEdit();}
+  ['custPhone','vehName','vehNum','vehKm'].forEach(id=>document.getElementById(id).value='');
+  ROWS=[];addRow();addRow();addRow();setToday();toast('New invoice ready');
+}
+function n2w(n){
+  if(!n||n===0)return'Zero Rupees';
+  const o=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+  const t=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+  function w(x){
+    if(!x)return'';if(x<20)return o[x]+' ';if(x<100)return t[Math.floor(x/10)]+(x%10?' '+o[x%10]:'')+' ';
+    if(x<1000)return o[Math.floor(x/100)]+' Hundred '+w(x%100);
+    if(x<100000)return w(Math.floor(x/1000))+'Thousand '+w(x%1000);
+    if(x<10000000)return w(Math.floor(x/100000))+'Lakh '+w(x%100000);
+    return w(Math.floor(x/10000000))+'Crore '+w(x%10000000);
+  }
+  const ru=Math.floor(n),pa=Math.round((n-ru)*100);
+  return w(ru).trim()+' Rupees'+(pa?' and '+w(pa).trim()+' Paise':'');
+}
+function eh(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function toast(m){const el=document.getElementById('toast');el.textContent=m;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2600);}
+
+/* ══ SHARE ══ */
+let _shareData = null;
+
+function shareInv(idx){ _shareData = INV[idx]; openShareModal(); }
+function shareCurrentForm(){
+  const d = collectData();
+  if(!d.vehName && !d.custPhone){ toast('⚠ Pehle form bharo'); return; }
+  _shareData = d;
+  openShareModal();
+}
+
+function openShareModal(){
+  if(!_shareData) return;
+  const d = _shareData;
+  const lines = [
+    '🔧 *' + S.shopName + '*',
+    S.contact,
+    '━━━━━━━━━━━━━━━',
+    '📋 Bill No: ' + (d.billNo||'—'),
+    '📅 Date: ' + (d.date||'—'),
+    '🚗 Vehicle: ' + (d.vehName||'—') + ' | ' + (d.vehNum||'—'),
+    '📞 Customer: ' + (d.custPhone||'—'),
+    '━━━━━━━━━━━━━━━',
+    '*Parts & Services:*',
+  ];
+  (d.items||[]).filter(it=>it.d||it.desc).forEach((it,i)=>{
+    const desc = it.d||it.desc||'';
+    const qty = parseFloat(it.q||it.qty)||1;
+    const rate = parseFloat(it.r||it.rate)||0;
+    const amt = qty * rate;
+    lines.push((i+1)+'. '+desc+' — ₹'+amt.toLocaleString('en-IN'));
+  });
+  lines.push('━━━━━━━━━━━━━━━');
+  lines.push('💰 *Total: ₹'+(d.total||0).toLocaleString('en-IN')+'*');
+  lines.push('(' + n2w(d.total||0) + ' Only)');
+  lines.push('━━━━━━━━━━━━━━━');
+  lines.push('📍 ' + S.address);
+  lines.push('\n🙏 Thank You!');
+  const txt = lines.join('\n');
+  document.getElementById('share-text').textContent = txt;
+  document.getElementById('share-sub').textContent = 'Bill: ' + (d.billNo||'—') + ' | ₹' + (d.total||0).toLocaleString('en-IN');
+  document.getElementById('share-modal').classList.add('on');
+}
+
+function closeShare(e){ if(e.target === document.getElementById('share-modal')) closeShareModal(); }
+function closeShareModal(){ document.getElementById('share-modal').classList.remove('on'); }
+
+function getShareText(){ return document.getElementById('share-text').textContent; }
+
+function shareWA(){
+  const phone = (_shareData && _shareData.custPhone)||'';
+  const txt = encodeURIComponent(getShareText());
+  const url = phone
+    ? 'https://wa.me/91'+phone.replace(/\D/g,'')+'?text='+txt
+    : 'https://wa.me/?text='+txt;
+  window.open(url,'_blank');
+}
+
+function shareSMS(){
+  const phone = (_shareData && _shareData.custPhone)||'';
+  const txt = encodeURIComponent(getShareText());
+  const url = phone ? 'sms:'+phone+'?body='+txt : 'sms:?body='+txt;
+  window.location.href = url;
+}
+
+function shareCopy(){
+  const txt = getShareText();
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(txt).then(()=>toast('✅ Copy ho gaya! Kahi bhi paste karo'));
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = txt; document.body.appendChild(ta);
+    ta.select(); document.execCommand('copy');
+    document.body.removeChild(ta);
+    toast('✅ Copy ho gaya!');
+  }
+  closeShareModal();
+}
+
+function sharePrint(){
+  closeShareModal();
+  setTimeout(()=>buildAndPrint(_shareData), 200);
+}
+
+</script>
+
+<!-- SHARE MODAL -->
+<div class="modal-bg" id="share-modal" onclick="closeShare(event)">
+  <div class="modal">
+    <div class="modal-title">📤 Invoice Share Karo</div>
+    <div class="modal-sub" id="share-sub">Customer ko invoice bhejo</div>
+    <div class="share-text-box" id="share-text"></div>
+    <div class="share-grid">
+      <button class="share-btn share-wa" onclick="shareWA()">
+        <span class="icon">💬</span>WhatsApp
+      </button>
+      <button class="share-btn share-msg" onclick="shareSMS()">
+        <span class="icon">✉️</span>SMS
+      </button>
+      <button class="share-btn share-copy" onclick="shareCopy()">
+        <span class="icon">📋</span>Copy
+      </button>
+      <button class="share-btn share-pdf" onclick="sharePrint()">
+        <span class="icon">🖨</span>Print PDF
+      </button>
+    </div>
+    <button class="modal-close" onclick="closeShareModal()">✕ Band Karo</button>
+  </div>
+</div>
+
+</body>
+</html>
